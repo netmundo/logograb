@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogoGrab — Extrator Inteligente de Logotipos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Padrão quadriculado (checkerboard) para visualização de transparência */
+        .bg-checkerboard {
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(45deg, #e2e8f0 25%, transparent 25%), 
+                linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #e2e8f0 75%), 
+                linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        /* Animações suaves */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- Cabeçalho -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <!-- Ícone SVG do LogoGrab -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-extrabold text-xl tracking-tight text-slate-900">Logo<span class="text-indigo-600">Grab</span></span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                    Multi-Fonte HD
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        
+        <!-- Seção Hero & Busca -->
+        <section class="max-w-3xl mx-auto text-center mb-10">
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">
+                Extraia a logotipo de <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">qualquer site</span> em segundos
+            </h1>
+            <p class="text-slate-600 text-base sm:text-lg mb-8 max-w-2xl mx-auto">
+                Cole o endereço (URL) de um site abaixo para localizar automaticamente logotipos oficiais, favicons em alta definição e ícones de aplicativos prontos para download.
+            </p>
+
+            <!-- Formulário de Busca -->
+            <div class="bg-white p-2 rounded-2xl shadow-lg shadow-slate-200/70 border border-slate-200/90 flex flex-col sm:flex-row gap-2 transition-all focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-500/10">
+                <div class="relative flex-grow flex items-center">
+                    <div class="pl-3.5 pr-2 text-slate-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
+                        </svg>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="urlInput" 
+                        placeholder="Ex: nubank.com.br ou https://github.com" 
+                        class="w-full py-3 px-2 text-slate-800 placeholder-slate-400 bg-transparent focus:outline-none text-base"
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <button 
+                        id="clearInputBtn" 
+                        title="Limpar campo"
+                        class="hidden p-2 text-slate-400 hover:text-slate-600 rounded-lg transition-colors"
+                        onclick="clearInput()"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <button 
+                    id="searchBtn"
+                    onclick="handleSearch()"
+                    class="bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold px-6 py-3.5 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <span>Buscar Logotipo</span>
+                </button>
+            </div>
+
+            <!-- Exemplos Rápidos -->
+            <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
+                <span class="text-slate-400 font-medium">Testar com:</span>
+                <button onclick="quickSearch('nubank.com.br')" class="px-3 py-1 rounded-full bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors text-xs font-medium cursor-pointer shadow-2xs">nubank.com.br</button>
+                <button onclick="quickSearch('github.com')" class="px-3 py-1 rounded-full bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors text-xs font-medium cursor-pointer shadow-2xs">github.com</button>
+                <button onclick="quickSearch('spotify.com')" class="px-3 py-1 rounded-full bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors text-xs font-medium cursor-pointer shadow-2xs">spotify.com</button>
+                <button onclick="quickSearch('netflix.com')" class="px-3 py-1 rounded-full bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors text-xs font-medium cursor-pointer shadow-2xs">netflix.com</button>
+                <button onclick="quickSearch('mercadolivre.com.br')" class="px-3 py-1 rounded-full bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors text-xs font-medium cursor-pointer shadow-2xs">mercadolivre.com.br</button>
+            </div>
+
+            <!-- Histórico Recente -->
+            <div id="historySection" class="hidden mt-5 pt-4 border-t border-slate-200/70">
+                <div class="flex items-center justify-center gap-2 flex-wrap">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Recentes:
+                    </span>
+                    <div id="historyList" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+                    <button onclick="clearHistory()" class="text-xs text-slate-400 hover:text-rose-500 ml-1 underline cursor-pointer" title="Limpar histórico">Limpar</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Barra de Controles de Visualização (Exibida após uma busca) -->
+        <section id="controlsBar" class="hidden mb-6 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 animate-fade-in">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 font-bold text-lg" id="domainInitial">
+                    G
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 id="searchedDomainTitle" class="font-bold text-slate-900 text-lg">exemplo.com</h2>
+                        <a id="visitSiteLink" href="#" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-indigo-600 transition-colors" title="Abrir site em nova aba">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                            </svg>
+                        </a>
+                    </div>
+                    <p id="resultsStatusText" class="text-xs text-slate-500">Buscando fontes disponíveis...</p>
+                </div>
+            </div>
+
+            <!-- Seletor de Fundo para Inspeção de Contraste -->
+            <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200/70">
+                <span class="text-xs font-medium text-slate-500 pl-2 pr-1">Fundo:</span>
+                <button onclick="setPreviewBg('checkerboard')" id="bgBtn-checkerboard" class="bg-selector-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-xs cursor-pointer">
+                    Transparente
+                </button>
+                <button onclick="setPreviewBg('light')" id="bgBtn-light" class="bg-selector-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                    Claro
+                </button>
+                <button onclick="setPreviewBg('dark')" id="bgBtn-dark" class="bg-selector-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                    Escuro
+                </button>
+            </div>
+        </section>
+
+        <!-- Estado de Carregamento (Skeleton / Spinner) -->
+        <div id="loadingIndicator" class="hidden py-8 text-center">
+            <div class="inline-flex items-center gap-3 px-5 py-3 rounded-full bg-white border border-slate-200 shadow-sm text-sm font-medium text-slate-700">
+                <svg class="animate-spin h-5 w-5 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Varrendo APIs e metadados do site...</span>
+            </div>
+        </div>
+
+        <!-- Grade de Resultados -->
+        <section id="resultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Os cards serão injetados dinamicamente aqui -->
+        </section>
+
+        <!-- Estado Vazio / Sem Resultados -->
+        <div id="emptyState" class="hidden text-center py-16 px-4 bg-white rounded-3xl border border-slate-200/80 max-w-xl mx-auto mt-4">
+            <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Nenhuma logotipo encontrada</h3>
+            <p class="text-slate-500 text-sm">Verifique se o endereço do site foi digitado corretamente ou tente outro domínio.</p>
+        </div>
+
+    </main>
+
+    <!-- Notificação Toast (Feedback visual sem usar alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal de Fallback para Download quando CORS impede salvamento automático -->
+    <div id="fallbackModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-fade-in">
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-lg">Salvar Imagem Diretamente</h3>
+                </div>
+                <button onclick="closeFallbackModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                O servidor de origem desta imagem possui proteção contra download automático via navegador (CORS). Você pode abri-la abaixo e clicar com o <strong>botão direito &gt; "Salvar imagem como..."</strong>.
+            </p>
+            <div class="bg-checkerboard rounded-xl p-4 flex items-center justify-center border border-slate-200 mb-5 h-36">
+                <img id="fallbackModalImg" src="" alt="Prévia para salvar" class="max-h-28 max-w-full object-contain">
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <a id="fallbackOpenTabLink" href="#" target="_blank" rel="noopener noreferrer" onclick="closeFallbackModal()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm text-center transition-colors">
+                    Abrir Imagem em Nova Aba
+                </a>
+                <button onclick="closeFallbackModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors cursor-pointer">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rodapé -->
+    <footer class="border-t border-slate-200/80 bg-white py-6 mt-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <p><strong>LogoGrab</strong> — Extrator inteligente de ícones e logotipos em alta resolução.</p>
+            <p>As marcas e logotipos pertencem aos seus respectivos proprietários.</p>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // ESTADO GLOBAL DA APLICAÇÃO
+        // ==========================================
+        let currentDomain = '';
+        let currentPreviewBg = 'checkerboard'; // 'checkerboard' | 'light' | 'dark'
+        let loadedUrlsSet = new Set();
+        let validCardsCount = 0;
+        let searchSessionId = 0; // Evita race conditions em buscas rápidas
+        const HISTORY_STORAGE_KEY = 'logograb_history_v1';
+
+        // ==========================================
+        // INICIALIZAÇÃO E EVENTOS
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderHistory();
+
+            const urlInput = document.getElementById('urlInput');
+            const clearBtn = document.getElementById('clearInputBtn');
+
+            // Suporte à tecla Enter
+            urlInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSearch();
+                }
+            });
+
+            // Mostrar/ocultar botão de limpar campo
+            urlInput.addEventListener('input', () => {
+                if (urlInput.value.trim().length > 0) {
+                    clearBtn.classList.remove('hidden');
+                } else {
+                    clearBtn.classList.add('hidden');
+                }
+            });
+        });
+
+        function clearInput() {
+            const urlInput = document.getElementById('urlInput');
+            urlInput.value = '';
+            urlInput.focus();
+            document.getElementById('clearInputBtn').classList.add('hidden');
+        }
+
+        function quickSearch(domain) {
+            const urlInput = document.getElementById('urlInput');
+            urlInput.value = domain;
+            document.getElementById('clearInputBtn').classList.remove('hidden');
+            handleSearch();
+        }
+
+        // ==========================================
+        // PARSER DE DOMÍNIO LIMPO
+        // ==========================================
+        function extractCleanDomain(rawInput) {
+            if (!rawInput) return null;
+            let cleaned = rawInput.trim().toLowerCase();
+
+            // Remove espaços internos e caracteres inválidos
+            cleaned = cleaned.replace(/\s+/g, '');
+
+            // Adiciona protocolo temporário se não houver para usar a API URL nativa
+            if (!/^https?:\/\//i.test(cleaned)) {
+                cleaned = 'https://' + cleaned;
+            }
+
+            try {
+                const urlObj = new URL(cleaned);
+                let hostname = urlObj.hostname;
+
+                // Remove prefixo 'www.' para padronizar consultas às APIs
+                hostname = hostname.replace(/^www\./i, '');
+
+                // Validação básica de domínio (precisa ter pelo menos um ponto e caracteres válidos)
+                if (!hostname.includes('.') || hostname.length < 3) {
+                    return null;
+                }
+                return hostname;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // ==========================================
+        // FLUXO PRINCIPAL DE BUSCA MULTI-FONTE
+        // ==========================================
+        async function handleSearch() {
+            const rawValue = document.getElementById('urlInput').value;
+            const domain = extractCleanDomain(rawValue);
+
+            if (!domain) {
+                showToast('Por favor, insira um endereço de site válido (ex: google.com).', 'error');
+                document.getElementById('urlInput').focus();
+                return;
+            }
+
+            // Atualiza sessão atual
+            searchSessionId++;
+            const activeSession = searchSessionId;
+            currentDomain = domain;
+            loadedUrlsSet.clear();
+            validCardsCount = 0;
+
+            // Salva no histórico
+            saveToHistory(domain);
+
+            // Atualiza UI
+            const resultsGrid = document.getElementById('resultsGrid');
+            const controlsBar = document.getElementById('controlsBar');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const emptyState = document.getElementById('emptyState');
+
+            resultsGrid.innerHTML = '';
+            emptyState.classList.add('hidden');
+            controlsBar.classList.remove('hidden');
+            loadingIndicator.classList.remove('hidden');
+
+            document.getElementById('searchedDomainTitle').textContent = domain;
+            document.getElementById('domainInitial').textContent = domain.charAt(0).toUpperCase();
+            document.getElementById('visitSiteLink').href = `https://${domain}`;
+            document.getElementById('resultsStatusText').textContent = 'Buscando logotipos em múltiplas fontes...';
+
+            // 1. Fontes diretas e rápidas (APIs especializadas)
+            const primarySources = [
+                {
+                    url: `https://logo.clearbit.com/${domain}?size=512`,
+                    sourceName: 'Clearbit Official HD',
+                    badge: 'Logotipo Oficial',
+                    badgeColor: 'bg-indigo-100 text-indigo-700',
+                    priority: 1
+                },
+                {
+                    url: `https://www.google.com/s2/favicons?domain=${domain}&sz=256`,
+                    sourceName: 'Google Favicon HD (256px)',
+                    badge: 'Alta Definição',
+                    badgeColor: 'bg-emerald-100 text-emerald-700',
+                    priority: 2
+                },
+                {
+                    url: `https://icon.horse/icon/${domain}`,
+                    sourceName: 'Icon Horse HD',
+                    badge: 'Ícone App',
+                    badgeColor: 'bg-violet-100 text-violet-700',
+                    priority: 3
+                },
+                {
+                    url: `https://icons.duckduckgo.com/ip3/${domain}.ico`,
+                    sourceName: 'DuckDuckGo Icons',
+                    badge: 'Favicon Padrão',
+                    badgeColor: 'bg-amber-100 text-amber-700',
+                    priority: 4
+                },
+                {
+                    url: `https://www.google.com/s2/favicons?domain=${domain}&sz=128`,
+                    sourceName: 'Google Favicon (128px)',
+                    badge: 'Média Resolução',
+                    badgeColor: 'bg-slate-100 text-slate-700',
+                    priority: 5
+                }
+            ];
+
+            // Dispara o carregamento das fontes primárias imediatamente
+            const primaryPromises = primarySources.map(item => probeAndRenderImage(item, activeSession));
+
+            // 2. Extração profunda via HTML do site (usando proxy CORS público allorigins)
+            const htmlPromise = extractFromSiteHtml(domain, activeSession);
+
+            // Aguarda todas as tentativas concluírem
+            await Promise.allSettled([...primaryPromises, htmlPromise]);
+
+            if (activeSession !== searchSessionId) return;
+
+            loadingIndicator.classList.add('hidden');
+
+            if (validCardsCount === 0) {
+                emptyState.classList.remove('hidden');
+                document.getElementById('resultsStatusText').textContent = 'Nenhuma imagem válida encontrada';
+            } else {
+                document.getElementById('resultsStatusText').textContent = `${validCardsCount} ${validCardsCount === 1 ? 'logotipo encontrada' : 'logotipos encontradas'}`;
+            }
+        }
+
+        // ==========================================
+        // EXTRAÇÃO DE METADADOS DO HTML VIA PROXY CORS
+        // ==========================================
+        async function extractFromSiteHtml(domain, sessionId) {
+            const targetUrl = `https://${domain}`;
+            const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`;
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 7500); // Timeout de 7.5s
+
+                const response = await fetch(proxyUrl, { signal: controller.signal });
+                clearTimeout(timeoutId);
+
+                if (!response.ok || sessionId !== searchSessionId) return;
+
+                const data = await response.json();
+                if (!data || !data.contents) return;
+
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(data.contents, 'text/html');
+                const baseUrl = `https://${domain}`;
+
+                const discoveredAssets = [];
+
+                // Busca Apple Touch Icons (geralmente os ícones de maior qualidade hospedados no próprio site)
+                doc.querySelectorAll('link[rel*="apple-touch-icon"]').forEach(el => {
+                    const href = el.getAttribute('href');
+                    if (href) {
+                        discoveredAssets.push({
+                            url: resolveRelativeUrl(href, baseUrl),
+                            sourceName: 'Apple Touch Icon (Site)',
+                            badge: 'Ícone iOS / HD',
+                            badgeColor: 'bg-sky-100 text-sky-700',
+                            priority: 2
+                        });
+                    }
+                });
+
+                // Busca ícones declarados no <link rel="icon"> ou shortcut icon
+                doc.querySelectorAll('link[rel*="icon"]').forEach(el => {
+                    const href = el.getAttribute('href');
+                    if (href && !el.getAttribute('rel').includes('apple-touch-icon')) {
+                        discoveredAssets.push({
+                            url: resolveRelativeUrl(href, baseUrl),
+                            sourceName: 'Tag Link Icon (HTML)',
+                            badge: 'Direto do Site',
+                            badgeColor: 'bg-teal-100 text-teal-700',
+                            priority: 3
+                        });
+                    }
+                });
+
+                // Busca Open Graph Image (og:image) caso seja uma logotipo/banner oficial
+                const ogImage = doc.querySelector('meta[property="og:image"], meta[name="og:image"]');
+                if (ogImage && ogImage.getAttribute('content')) {
+                    discoveredAssets.push({
+                        url: resolveRelativeUrl(ogImage.getAttribute('content'), baseUrl),
+                        sourceName: 'Open Graph (og:image)',
+                        badge: 'Social / Capa',
+                        badgeColor: 'bg-purple-100 text-purple-700',
+                        priority: 6
+                    });
+                }
+
+                // Testa e renderiza os ativos encontrados no HTML
+                const assetPromises = discoveredAssets.map(asset => probeAndRenderImage(asset, sessionId));
+                await Promise.allSettled(assetPromises);
+
+            } catch (err) {
+                // Falha silenciosa se o proxy ou o site bloquear a leitura de HTML
+                console.debug('Extração HTML via proxy ignorada ou indisponível:', err.message);
+            }
+        }
+
+        function resolveRelativeUrl(href, baseUrl) {
+            try {
+                if (href.startsWith('//')) return 'https:' + href;
+                return new URL(href, baseUrl).href;
+            } catch (e) {
+                return href;
+            }
+        }
+
+        // ==========================================
+        // VALIDAÇÃO DE IMAGEM E RENDERIZAÇÃO DE CARD
+        // ==========================================
+        function probeAndRenderImage(item, sessionId) {
+            return new Promise((resolve) => {
+                if (!item.url || loadedUrlsSet.has(item.url)) {
+                    resolve();
+                    return;
+                }
+
+                const img = new Image();
+                // Não forçamos crossOrigin aqui para garantir que imagens sem header CORS ainda carreguem na pré-visualização
+                img.onload = () => {
+                    if (sessionId !== searchSessionId) {
+                        resolve();
+                        return;
+                    }
+
+                    const width = img.naturalWidth;
+                    const height = img.naturalHeight;
+
+                    // Ignora imagens inválidas (0x0) ou pixels de rastreamento (1x1)
+                    if (width <= 1 || height <= 1) {
+                        resolve();
+                        return;
+                    }
+
+                    // Evita duplicatas exatas de URL
+                    if (loadedUrlsSet.has(item.url)) {
+                        resolve();
+                        return;
+                    }
+                    loadedUrlsSet.add(item.url);
+
+                    // Detecta formato aproximado pela URL
+                    const format = detectFormatFromUrl(item.url);
+
+                    // Renderiza o card na interface
+                    renderLogoCard({
+                        ...item,
+                        width,
+                        height,
+                        format
+                    });
+
+                    resolve();
+                };
+
+                img.onerror = () => {
+                    // Oculta automaticamente imagens quebradas
+                    resolve();
+                };
+
+                img.src = item.url;
+            });
+        }
+
+        function detectFormatFromUrl(url) {
+            const cleanUrl = url.split('?')[0].toLowerCase();
+            if (cleanUrl.endsWith('.svg')) return 'SVG';
+            if (cleanUrl.endsWith('.png')) return 'PNG';
+            if (cleanUrl.endsWith('.webp')) return 'WEBP';
+            if (cleanUrl.endsWith('.ico')) return 'ICO';
+            if (cleanUrl.endsWith('.jpg') || cleanUrl.endsWith('.jpeg')) return 'JPG';
+            return 'PNG / IMG';
+        }
+
+        function getBgClassForState(bgState) {
+            if (bgState === 'light') return 'bg-white';
+            if (bgState === 'dark') return 'bg-slate-900';
+            return 'bg-checkerboard';
+        }
+
+        function renderLogoCard(data) {
+            const resultsGrid = document.getElementById('resultsGrid');
+            validCardsCount++;
+            document.getElementById('resultsStatusText').textContent = `${validCardsCount} ${validCardsCount === 1 ? 'logotipo encontrada' : 'logotipos encontradas'}`;
+
+            const cardId = 'card-' + Math.random().toString(36).substring(2, 9);
+            const isLowRes = data.width <= 32 && data.height <= 32;
+            const bgClass = getBgClassForState(currentPreviewBg);
+
+            const card = document.createElement('div');
+            card.id = cardId;
+            card.className = 'bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col justify-between animate-fade-in';
+            card.style.order = data.priority || 10;
+
+            card.innerHTML = `
+                <div>
+                    <!-- Cabeçalho do Card -->
+                    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${data.badgeColor}">
+                            ${data.badge}
+                        </span>
+                        <span class="text-xs font-mono font-medium ${isLowRes ? 'text-amber-600 bg-amber-50 px-2 py-0.5 rounded' : 'text-slate-500'}">
+                            ${data.width} × ${data.height} px
+                        </span>
+                    </div>
+
+                    <!-- Área de Pré-visualização -->
+                    <div class="preview-box ${bgClass} h-48 p-6 flex items-center justify-center relative group transition-colors duration-200">
+                        <img 
+                            src="${data.url}" 
+                            alt="Logotipo ${currentDomain}" 
+                            class="max-h-32 max-w-full object-contain drop-shadow-xs transition-transform duration-200 group-hover:scale-105"
+                        >
+                        <!-- Botão flutuante de copiar URL -->
+                        <button 
+                            onclick="copyImageUrl('${encodeURIComponent(data.url)}')"
+                            title="Copiar link direto da imagem"
+                            class="absolute top-3 right-3 p-2 rounded-lg bg-white/90 hover:bg-white text-slate-600 hover:text-indigo-600 shadow-sm border border-slate-200/80 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Rodapé e Ações de Download -->
+                <div class="p-4 bg-slate-50/70 border-t border-slate-100 flex flex-col gap-3">
+                    <div class="flex items-center justify-between text-xs text-slate-500">
+                        <span class="truncate font-medium text-slate-700" title="${data.sourceName}">${data.sourceName}</span>
+                        <span class="uppercase font-semibold text-slate-400">${data.format}</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button 
+                            onclick="downloadLogo('${encodeURIComponent(data.url)}', '${currentDomain}', 'png', this)"
+                            class="flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition-colors cursor-pointer shadow-2xs"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            <span>Baixar PNG</span>
+                        </button>
+
+                        <button 
+                            onclick="downloadLogo('${encodeURIComponent(data.url)}', '${currentDomain}', 'webp', this)"
+                            class="flex items-center justify-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold py-2.5 px-3 rounded-xl transition-colors cursor-pointer"
+                        >
+                            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            <span>Baixar WEBP</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            resultsGrid.appendChild(card);
+        }
+
+        // ==========================================
+        // ALTERNÂNCIA DE FUNDO DE PRÉ-VISUALIZAÇÃO
+        // ==========================================
+        function setPreviewBg(bgType) {
+            currentPreviewBg = bgType;
+
+            // Atualiza estilo dos botões
+            document.querySelectorAll('.bg-selector-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-indigo-700', 'shadow-xs');
+                btn.classList.add('text-slate-600');
+            });
+
+            const activeBtn = document.getElementById(`bgBtn-${bgType}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-white', 'text-indigo-700', 'shadow-xs');
+                activeBtn.classList.remove('text-slate-600');
+            }
+
+            // Atualiza todos os containers de imagem na grade
+            const newClass = getBgClassForState(bgType);
+            document.querySelectorAll('.preview-box').forEach(box => {
+                box.classList.remove('bg-checkerboard', 'bg-white', 'bg-slate-900');
+                box.classList.add(newClass);
+            });
+        }
+
+        // ==========================================
+        // SISTEMA DE DOWNLOAD RESILIENTE A CORS
+        // ==========================================
+        async function downloadLogo(encodedUrl, domain, format, buttonEl) {
+            const imageUrl = decodeURIComponent(encodedUrl);
+            const filename = `${domain.replace(/\./g, '-')}-logo.${format}`;
+            const originalHtml = buttonEl.innerHTML;
+
+            // Estado visual de processamento no botão
+            buttonEl.disabled = true;
+            buttonEl.innerHTML = `<span class="animate-pulse">Baixando...</span>`;
+
+            try {
+                // Tentativa 1: Carregar diretamente com crossOrigin="anonymous" e converter via Canvas
+                const blob = await imageToCanvasBlob(imageUrl, format);
+                triggerBlobDownload(blob, filename);
+                showToast(`Logotipo salva como ${filename.toUpperCase()}!`, 'success');
+            } catch (directErr) {
+                console.warn('Download direto bloqueado por CORS, tentando proxy...', directErr);
+
+                try {
+                    // Tentativa 2: Buscar via proxy CORS público (corsproxy / allorigins raw) e converter via Canvas
+                    const proxyRawUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
+                    const blob = await imageToCanvasBlob(proxyRawUrl, format);
+                    triggerBlobDownload(blob, filename);
+                    showToast(`Logotipo salva como ${filename.toUpperCase()}!`, 'success');
+                } catch (proxyErr) {
+                    console.warn('Fallback via proxy também bloqueado, abrindo modal de salvamento manual.', proxyErr);
+                    // Tentativa 3: Fallback amigável com visualização e abertura em nova aba
+                    openFallbackModal(imageUrl);
+                }
+            } finally {
+                buttonEl.disabled = false;
+                buttonEl.innerHTML = originalHtml;
+            }
+        }
+
+        function imageToCanvasBlob(srcUrl, format) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+
+                img.onload = () => {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        // Garante tamanho mínimo decente se for SVG sem dimensões intrínsecas
+                        const w = img.naturalWidth || 512;
+                        const h = img.naturalHeight || 512;
+                        canvas.width = w;
+                        canvas.height = h;
+
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+
+                        const mimeType = format === 'webp' ? 'image/webp' : 'image/png';
+                        canvas.toBlob((blob) => {
+                            if (blob) {
+                                resolve(blob);
+                            } else {
+                                reject(new Error('Falha ao gerar Blob do Canvas'));
+                            }
+                        }, mimeType, 0.95);
+                    } catch (securityErr) {
+                        reject(securityErr);
+                    }
+                };
+
+                img.onerror = () => reject(new Error('Erro ao carregar imagem para o Canvas'));
+                img.src = srcUrl;
+            });
+        }
+
+        function triggerBlobDownload(blob, filename) {
+            const blobUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+        }
+
+        function openFallbackModal(imageUrl) {
+            const modal = document.getElementById('fallbackModal');
+            document.getElementById('fallbackModalImg').src = imageUrl;
+            document.getElementById('fallbackOpenTabLink').href = imageUrl;
+            modal.classList.remove('hidden');
+        }
+
+        function closeFallbackModal() {
+            document.getElementById('fallbackModal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // COPIAR LINK PARA ÁREA DE TRANSFERÊNCIA
+        // ==========================================
+        function copyImageUrl(encodedUrl) {
+            const url = decodeURIComponent(encodedUrl);
+            const tempInput = document.createElement('input');
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('Link direto da imagem copiado!', 'success');
+            } catch (err) {
+                showToast('Não foi possível copiar o link.', 'error');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // ==========================================
+        // HISTÓRICO DE BUSCAS (LOCALSTORAGE)
+        // ==========================================
+        function getHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveToHistory(domain) {
+            try {
+                let history = getHistory();
+                // Remove se já existir para colocar no topo
+                history = history.filter(item => item !== domain);
+                history.unshift(domain);
+                // Mantém no máximo 8 itens recentes
+                history = history.slice(0, 8);
+                localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
+                renderHistory();
+            } catch (e) {
+                // Ignora erro de storage cheio/bloqueado
+            }
+        }
+
+        function clearHistory() {
+            try {
+                localStorage.removeItem(HISTORY_STORAGE_KEY);
+                renderHistory();
+                showToast('Histórico limpo com sucesso.', 'info');
+            } catch (e) {}
+        }
+
+        function renderHistory() {
+            const history = getHistory();
+            const section = document.getElementById('historySection');
+            const list = document.getElementById('historyList');
+
+            if (!history || history.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            list.innerHTML = history.map(domain => `
+                <button 
+                    onclick="quickSearch('${domain}')"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 text-xs font-medium transition-colors cursor-pointer"
+                >
+                    <img src="https://www.google.com/s2/favicons?domain=${domain}&sz=32" alt="" class="w-3.5 h-3.5 rounded-xs" onerror="this.style.display='none'">
+                    <span>${domain}</span>
+                </button>
+            `).join('');
+        }
+
+        // ==========================================
+        // NOTIFICAÇÕES TOAST
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            let bgClasses = 'bg-slate-900 text-white';
+            if (type === 'success') bgClasses = 'bg-emerald-600 text-white';
+            if (type === 'error') bgClasses = 'bg-rose-600 text-white';
+
+            toast.className = `${bgClasses} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 pointer-events-auto animate-fade-in max-w-xs sm:max-w-sm`;
+            toast.innerHTML = `
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
